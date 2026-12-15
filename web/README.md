@@ -1,36 +1,129 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AgentReplay Web Dashboard
 
-## Getting Started
+The AgentReplay web dashboard is a Next.js application that connects to the AgentReplay ingest API.
 
-First, run the development server:
+For local development, run the ingest API and web dashboard together in two separate terminals.
+
+## Prerequisites
+
+- Node.js 22+
+- npm
+- Python 3.11+
+- PostgreSQL
+- Redis
+
+## 1. Set up the ingest API
+
+From the repository root:
+
+```bash
+python3.11 -m venv .venv-ingest
+source .venv-ingest/bin/activate
+pip install -e "./ingest[dev]"
+```
+
+Create the ingest environment file:
+
+```bash
+cp ingest/.env.example ingest/.env
+```
+
+Make sure PostgreSQL and Redis are running locally.
+
+The default database configuration expects:
+
+- PostgreSQL at `localhost:5432`
+- Database: `agentreplay`
+- Username: `agentreplay`
+- Password: `agentreplay`
+- Redis at `localhost:6379`
+
+Create the database with matching credentials if it does not already exist.
+
+In `ingest/.env`, set:
+
+```env
+AGENTREPLAY_INGEST_ENVIRONMENT=development
+AGENTREPLAY_INGEST_CORS_ORIGINS=http://localhost:3000
+AGENTREPLAY_INGEST_VIEWER_SERVICE_TOKEN=your-local-token
+```
+
+Use a local development token of your choice. Do not commit real credentials.
+
+Start the ingest API:
+
+```bash
+cd ingest
+uvicorn app.main:app --reload --port 8000
+```
+
+The API will be available at:
+
+http://localhost:8000
+
+Check that it is running:
+
+http://localhost:8000/healthz
+
+## 2. Set up the web dashboard
+
+Open a second terminal at the repository root.
+
+Install frontend dependencies:
+
+```bash
+cd web
+npm ci
+```
+
+Create the frontend environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+In `web/.env.local`, configure:
+
+```env
+INGEST_API_URL=http://localhost:8000
+INGEST_SERVICE_TOKEN=your-local-token
+```
+
+**Important:** `INGEST_SERVICE_TOKEN` must have exactly the same value as `AGENTREPLAY_INGEST_VIEWER_SERVICE_TOKEN` in `ingest/.env`.
+
+For local sign-in, configure the development login variables from `.env.example` if needed.
+
+Start the dashboard:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The dashboard will be available at:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 3. Run both services
 
-## Learn More
+Keep both terminals running:
 
-To learn more about Next.js, take a look at the following resources:
+| Service | URL |
+|---|---|
+| Web dashboard | http://localhost:3000 |
+| Ingest API | http://localhost:8000 |
+| API health check | http://localhost:8000/healthz |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The web dashboard communicates with the ingest API using the server-side `INGEST_API_URL` and `INGEST_SERVICE_TOKEN` environment variables.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Troubleshooting
 
-## Deploy on Vercel
+- **API connection errors:** Make sure the ingest API is running on port 8000.
+- **Authentication errors:** Check that both service-token values match.
+- **CORS errors:** Confirm that `http://localhost:3000` is included in `AGENTREPLAY_INGEST_CORS_ORIGINS`.
+- **Database errors:** Check that PostgreSQL is running and the database credentials match `ingest/.env`.
+- **Redis errors:** Check that Redis is running at the configured URL.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Additional resources
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [AgentReplay repository](https://github.com/ritankarsaha/AgentReplay)
+- [Next.js documentation](https://nextjs.org/docs)
